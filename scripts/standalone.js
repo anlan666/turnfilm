@@ -7,7 +7,10 @@ const root = path.join(__dirname, '..')
 const read = (file) => readFileSync(path.join(root, file), 'utf8').replace(/\r\n?/g, '\n')
 const source = (name) => read('docs/' + name)
 function bundle() {
-  let page = source('index.html')
+  let page = source('index.html').replace(
+    /    <!-- social-preview -->[\s\S]*?<!-- \/social-preview -->\n/,
+    '',
+  )
   const license = read('LICENSE').trim()
   const icon = Buffer.from(source('icon.svg')).toString('base64')
   const style = source('style.css')

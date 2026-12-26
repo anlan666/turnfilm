@@ -1,0 +1,28 @@
+name: Report a reproducible bug
+description: Describe a call pairing problem, a concurrency count or a report export.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Issues are public. Please leave out transcripts, tool arguments, paths and real logs.
+        问题和附件公开可见。请使用虚构数据，去掉个人信息和真实文件。
+        English and Chinese reports are welcome.
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps and sample · 复现步骤与示例
+      description: A useful example includes a few invented JSONL rows with shifted timestamps and random IDs. You can also use the built-in example.
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Observed and expected results · 实际与预期结果
+      description: Explain where the result diverged. Please review any text you paste.
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Browser or runtime and version · 浏览器或运行环境版本
+      placeholder: Browser version, operating system and commit if known

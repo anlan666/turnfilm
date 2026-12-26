@@ -557,7 +557,8 @@ html:lang(zh-CN) small {
   }
 }
 
-.intro h1, .intro p {
+.intro h1,
+.intro p {
   text-wrap: balance;
 }
 html:lang(zh-CN) .intro h1 {

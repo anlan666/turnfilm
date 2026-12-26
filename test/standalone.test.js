@@ -9,6 +9,7 @@ const output = bundle()
 test('portable HTML includes the license, styles and icon without linked runtime files', () => {
   assert.equal(output, bundle())
   assert.match(output.slice(0, 1024), /<meta charset="utf-8"/)
+  assert.doesNotMatch(output, /og:image|twitter:image|social\.png/)
   assert.match(output, /MIT License\s+Copyright/)
   assert.match(output, /<style>[\s\S]*?<\/style>/)
   assert.match(output, /href="data:image\/svg\+xml;base64,/)
