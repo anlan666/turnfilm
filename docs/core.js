@@ -22,6 +22,49 @@ const Turnfilm = (() => {
     if (/^(task|agent|spawn_agent|wait_agent|send_message)$/.test(n)) return 'Agent'
     return 'Other'
   }
+
+  // Half-open intervals avoid counting adjacent calls as concurrent. Each
+  // elapsed millisecond goes in exactly one bin: none, one, or many calls.
+  function partition(items, elapsed) {
+    const events = []
+    for (const item of items) {
+      item.solo = item.duration === null ? null : 0
+      if (!item.duration) continue
+      events.push(
+        { at: item.start, item, start: true },
+        { at: item.start + item.duration, item, start: false },
+      )
+    }
+    events.sort((a, b) => a.at - b.at)
+    const live = new Set()
+    const longestGap = { start: 0, duration: 0 }
+    let cursor = 0,
+      serial = 0,
+      parallel = 0,
+      peak = 0
+    function advance(at) {
+      const span = at - cursor
+      if (!span) return
+      peak = Math.max(peak, live.size)
+      if (live.size === 1) {
+        const [single] = live
+        single.solo += span
+        serial += span
+      } else if (live.size > 1) parallel += span
+      else if (span > longestGap.duration) {
+        longestGap.start = cursor
+        longestGap.duration = span
+      }
+      cursor = at
+    }
+    for (const e of events) {
+      advance(e.at)
+      if (e.start) live.add(e.item)
+      else live.delete(e.item)
+    }
+    advance(elapsed)
+    return { serial, parallel, peak, longestGap }
+  }
   function create() {
     let first = Infinity,
       last = -Infinity,
@@ -51,6 +94,8 @@ const Turnfilm = (() => {
       pending.delete(id)
     }
     function add(line) {
+      if (line.length > 32 * 1024 * 1024)
+        throw Error('A single line exceeds 32 million characters.')
       if (!line.trim()) return
       let r
       try {
@@ -125,15 +170,15 @@ const Turnfilm = (() => {
         }))
         .sort((a, b) => a.start - b.start)
       const elapsed = last - first
+      const concurrency = partition(items, elapsed)
       const counts = {},
         durations = []
-      let busy = 0,
-        boundary = 0,
-        sum = 0,
+      const busy = concurrency.serial + concurrency.parallel
+      let sum = 0,
         errors = 0,
         open = 0
-      for (const { category, start, duration, status } of items) {
-        const group = (counts[category] ??= { calls: 0, ms: 0, errors: 0 })
+      for (const { category, duration, solo, status } of items) {
+        const group = (counts[category] ??= { calls: 0, ms: 0, solo: 0, errors: 0 })
         group.calls++
         if (status === 'error') {
           errors++
@@ -144,11 +189,9 @@ const Turnfilm = (() => {
           continue
         }
         group.ms += duration
+        group.solo += solo
         sum += duration
         durations.push(duration)
-        const end = start + duration
-        busy += Math.max(0, end - Math.max(start, boundary))
-        boundary = Math.max(boundary, end)
       }
       durations.sort((a, b) => a - b)
       const pct = (p) => (durations.length ? durations[Math.ceil(durations.length * p) - 1] : null)
@@ -160,6 +203,7 @@ const Turnfilm = (() => {
         elapsed,
         busy,
         overlap: sum - busy,
+        ...concurrency,
         unattributed: elapsed - busy,
         calls: items.length,
         errors,
@@ -184,7 +228,10 @@ const Turnfilm = (() => {
   }
   async function fromFile(file) {
     const t = create(),
-      reader = file.stream().pipeThrough(new TextDecoderStream()).getReader()
+      reader = file
+        .stream()
+        .pipeThrough(new TextDecoderStream('utf-8', { fatal: true }))
+        .getReader()
     let part = ''
     try {
       for (;;) {
@@ -193,9 +240,13 @@ const Turnfilm = (() => {
         const lines = (part + value).split('\n')
         part = lines.pop()
         for (const line of lines) t.add(line)
-        if (part.length > 32 * 1024 * 1024) throw Error('A single line exceeds 32 MiB.')
+        if (part.length > 32 * 1024 * 1024)
+          throw Error('A single line exceeds 32 million characters.')
       }
       t.add(part)
+    } catch (e) {
+      await reader.cancel().catch(() => {})
+      throw e
     } finally {
       reader.releaseLock()
     }

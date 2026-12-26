@@ -465,3 +465,61 @@ summary {
     min-width: 610px;
   }
 }
+
+#bands {
+  display: flex;
+  height: 17px;
+  background: var(--line);
+  border-radius: 7px;
+  overflow: hidden;
+}
+#legend {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  font-variant-numeric: tabular-nums;
+}
+#legend div {
+  display: grid;
+  grid-template-columns: 10px 1fr;
+  align-items: center;
+  gap: 4px 9px;
+}
+#legend div::before {
+  content: '';
+  width: 10px;
+  height: 10px;
+  background: var(--swatch);
+  border-radius: 50%;
+}
+#legend b {
+  grid-column: 2;
+  font-size: 1.3rem;
+}
+#calls td {
+  white-space: nowrap;
+}
+#peak {
+  font-family: var(--mono);
+}
+@media (max-width: 580px) {
+  #legend small {
+    font-size: 0.74rem;
+  }
+  #legend b {
+    font-size: 1rem;
+  }
+  #legend div {
+    gap: 1px 5px;
+  }
+  #legend {
+    gap: 6px;
+  }
+  #calls td {
+    font-size: 11px;
+    padding: 7px 4px;
+  }
+  #calls th {
+    padding-inline: 4px;
+  }
+}

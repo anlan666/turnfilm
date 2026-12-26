@@ -43,14 +43,10 @@
       <div class="bar intro">
         <div>
           <h1>Where did the time go?</h1>
-          <p>
-            Drop a Claude Code or Codex JSONL session here. Compare runs without rendering the
-            conversation.
-          </p>
+          <p>Drop one or two Claude Code or Codex JSONL files. Find the calls that ran alone.</p>
         </div>
         <div class="row">
-          <button id="demo">Try example</button
-          ><button id="open" class="primary">Open session</button
+          <button id="demo">Try example</button><button id="open" class="primary">Open files</button
           ><button id="compare">Compare +</button>
         </div>
       </div>
@@ -59,13 +55,31 @@
         <section class="bar">
           <div class="row" id="tabs"></div>
           <div class="row">
-            <button id="race">Compare SVG</button><button id="json">Save JSON</button
-            ><button id="svg">Export SVG ↗</button>
+            <button id="swap">Swap A/B</button><button id="json">JSON</button>
+            <button id="svg">Timeline SVG</button
+            ><button id="png" class="primary">Timeline PNG</button>
           </div>
         </section>
         <section id="poster" aria-label="Timeline"></section>
         <div class="metrics" id="metrics"></div>
-        <div id="comparison" class="panel" hidden></div>
+        <section id="comparison" class="panel stack" hidden>
+          <div class="bar">
+            <h2>B compared with A</h2>
+            <div class="row">
+              <button id="race">Compare SVG</button><button id="racePng">Compare PNG</button>
+            </div>
+          </div>
+          <div id="diff"></div>
+        </section>
+        <section class="panel stack" id="concurrency">
+          <div class="bar">
+            <h2>Who had the clock?</h2>
+            <small id="peak"></small>
+          </div>
+          <div id="bands" aria-hidden="true"></div>
+          <div id="legend"></div>
+          <p class="muted" id="gap"></p>
+        </section>
         <div class="grid split">
           <section class="panel stack">
             <div class="bar">
@@ -78,7 +92,13 @@
                   <option value="open">Open</option>
                 </select></label
               >
-              <label><input type="checkbox" id="slow" /> Slowest first</label>
+              <label
+                >Sort<select id="order" aria-label="Sort calls">
+                  <option value="start">Start time</option>
+                  <option value="duration">Slowest first</option>
+                  <option value="solo">Most solo time</option>
+                </select></label
+              >
             </div>
             <div class="scroll">
               <table>
@@ -87,6 +107,7 @@
                     <th>Start</th>
                     <th>Group</th>
                     <th>Duration</th>
+                    <th>Solo</th>
                     <th>Result</th>
                   </tr>
                 </thead>
@@ -96,11 +117,19 @@
             <button id="more">More calls</button>
           </section>
           <aside class="panel stack" id="breakdown">
-            <h2>Tool mix</h2>
+            <div class="bar">
+              <h2>Tool mix</h2>
+              <label
+                >Show<select id="mix">
+                  <option value="solo">Solo time</option>
+                  <option value="ms">Sum of calls</option>
+                </select></label
+              >
+            </div>
             <div id="tools"></div>
             <p class="muted">
-              Bars show summed call durations. The timeline counts simultaneous work only once.
-              Unattributed time includes pauses, user time and model work.
+              Solo time counts the parts of each call with no other completed call active. A long
+              solo call is worth investigating. It may still overlap model work.
             </p>
             <small id="summary"></small>
           </aside>

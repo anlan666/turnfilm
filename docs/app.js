@@ -113,10 +113,9 @@ function example(faster) {
   })
   return Turnfilm.analyze(lines.join('\n'))
 }
-let sampleA = true,
+let examples = [],
   runs = [],
   active = 0,
-  sample = true,
   limit = 80,
   sequence = 0
 function render() {
@@ -125,7 +124,7 @@ function render() {
   $('#tabs').innerHTML = runs
     .map(
       (_, i) =>
-        `<button aria-pressed="${i === active}" data-i="${i}">${sample || (i === 0 && sampleA) ? 'Example' : 'Run'} ${i ? 'B' : 'A'}</button>`,
+        `<button aria-pressed="${i === active}" data-i="${i}">${examples[i] ? 'Example' : 'Run'} ${i ? 'B' : 'A'}</button>`,
     )
     .join('')
   $$('#tabs button').forEach(
@@ -146,20 +145,44 @@ function render() {
   ]
     .map((x) => metric(...x))
     .join('')
+  const mode = $('#mix').value
+  const total = mode === 'ms' ? r.busy + r.overlap : r.serial
   $('#tools').innerHTML =
     Object.entries(r.counts)
-      .sort(([, a], [, b]) => b.ms - a.ms)
+      .sort(([, a], [, b]) => b[mode] - a[mode])
       .map(
         ([name, g]) =>
-          `<div><div class="bar"><b>${name} <small>×${g.calls}</small></b><span class="mono">${format(g.ms)}</span></div><div class="track"><i style="background:${palette[name]};width:${(100 * g.ms) / Math.max(1, r.busy + r.overlap)}%"></i></div></div>`,
+          `<div><div class="bar"><b>${name} <small>×${g.calls}</small></b><span class="mono">${format(g[mode])}</span></div><div class="track"><i style="background:${palette[name]};width:${(100 * g[mode]) / Math.max(1, total)}%"></i></div></div>`,
       )
       .join('') || 'No tool events found.'
   $('#summary').textContent =
     `${r.records} timed records · ${r.invalid} invalid · ${r.unknownTime} missing timestamp · ${r.unmatched} unmatched results`
-  $('#race').hidden = $('#comparison').hidden = runs.length < 2
+  const parts = [
+    ['One call', r.serial, '#b6f964'],
+    ['Concurrent', r.parallel, '#75d7ef'],
+    ['Unattributed', r.unattributed, '#afbec2'],
+  ]
+  $('#peak').textContent = 'Peak concurrency × ' + r.peak
+  $('#bands').innerHTML = parts
+    .map(
+      ([, ms, c]) =>
+        `<div style="width:${(100 * ms) / Math.max(1, r.elapsed)}%;background:${c}"></div>`,
+    )
+    .join('')
+  $('#legend').innerHTML = parts
+    .map(
+      ([label, ms, c]) =>
+        `<div style="--swatch:${c}"><small>${label}</small><b>${format(ms)}</b></div>`,
+    )
+    .join('')
+  const gap = r.longestGap
+  $('#gap').textContent = gap.duration
+    ? `Longest gap: ${format(gap.duration)} starting at ${format(gap.start)}. Gaps can include model work and user pauses.`
+    : 'No gaps between timed calls.'
+  $('#swap').hidden = $('#comparison').hidden = runs.length < 2
   if (runs.length > 1) {
     const [a, b] = runs
-    $('#comparison').innerHTML = `<h2>B compared with A</h2><div class="metrics">${[
+    $('#diff').innerHTML = `<div class="metrics">${[
       ['Elapsed', 'elapsed'],
       ['In tools', 'busy'],
       ['Calls', 'calls'],
@@ -180,55 +203,79 @@ function render() {
 function log() {
   const filter = $('#filter').value
   const visible = runs[active].items.filter((x) => !filter || x.status === filter)
-  if ($('#slow').checked) visible.sort((a, b) => (b.duration ?? -1) - (a.duration ?? -1))
+  const order = $('#order').value
+  if (order !== 'start') visible.sort((a, b) => (b[order] ?? -1) - (a[order] ?? -1))
   $('#calls').innerHTML =
     visible
       .slice(0, limit)
       .map(
         (c) =>
-          `<tr><td>${format(c.start)}</td><td style="color:${palette[c.category]}">${c.category}</td><td>${format(c.duration)}</td><td class="${c.status === 'error' ? 'bad' : 'muted'}">${c.status}</td></tr>`,
+          `<tr><td>${format(c.start)}</td><td style="color:${palette[c.category]}">${c.category}</td><td>${format(c.duration)}</td><td>${format(c.solo)}</td><td class="${c.status === 'error' ? 'bad' : 'muted'}">${c.status}</td></tr>`,
       )
-      .join('') || '<tr><td colspan="4">No matching calls.</td></tr>'
+      .join('') || '<tr><td colspan="5">No matching calls.</td></tr>'
   $('#more').hidden = visible.length <= limit
 }
 function demo() {
   sequence++
   runs = [example(false), example(true)]
-  sample = true
-  sampleA = true
+  examples = [true, true]
+  $('#filter').value = ''
   active = 0
   limit = 80
   notice()
   render()
 }
-async function load(file, compare = false) {
+
+async function load(files, compare = false) {
+  if (files.length > 2) throw Error('Choose one run, or two files to compare.')
   const ticket = ++sequence
   notice('Reading in this tab…')
-  const r = await Turnfilm.fromFile(file)
-  if (ticket !== sequence) return
+  const parsed = []
+  // Read sequentially. A failed second file never replaces either current run.
+  for (const file of files) {
+    try {
+      parsed.push(await Turnfilm.fromFile(file))
+    } catch (e) {
+      if (ticket === sequence)
+        notice(`File ${parsed.length + 1}: ${e.message} Current runs are unchanged.`, true)
+      return
+    }
+    if (ticket !== sequence) return
+  }
   if (compare) {
-    runs = [runs[0], r]
+    runs = [runs[0], parsed[0]]
+    examples = [examples[0], false]
     active = 1
   } else {
-    sampleA = false
-    runs = [r]
+    runs = parsed
+    examples = runs.map(() => false)
     active = 0
   }
-  sample = false
   limit = 80
   $('#filter').value = ''
-  notice(r.calls ? '' : 'No recognized tool calls in this session.', !r.calls)
+  notice(
+    runs.every((r) => r.calls) ? '' : 'At least one session has no recognized tool calls.',
+    runs.some((r) => !r.calls),
+  )
   render()
 }
-pick('#open', '.jsonl,.ndjson,.json', load)
-pick('#compare', '.jsonl,.ndjson,.json', (file) => load(file, true))
-drop('main', load)
+pick('#open', '.jsonl,.ndjson,.json', load, true)
+pick('#compare', '.jsonl,.ndjson,.json', (file) => load([file], true))
+drop('main', load, true)
+$('#swap').onclick = () => {
+  if (runs.length !== 2) return
+  runs.reverse()
+  examples.reverse()
+  active = 1 - active
+  render()
+}
+$('#mix').onchange = render
 $('#demo').onclick = demo
 $('#more').onclick = () => {
   limit += 100
   log()
 }
-$('#filter').onchange = $('#slow').onchange = () => {
+$('#filter').onchange = $('#order').onchange = () => {
   limit = 80
   log()
 }
@@ -236,4 +283,26 @@ $('#race').onclick = () =>
   save('turnfilm-compare.svg', Turnfilm.compareSvg(...runs), 'image/svg+xml')
 $('#svg').onclick = () => save('turnfilm.svg', Turnfilm.svg(runs[active]), 'image/svg+xml')
 $('#json').onclick = () => save('turnfilm.json', JSON.stringify(runs[active], null, 2))
+// Rasterize the same closed-set SVG as the share view, never the page or transcript.
+async function png(svg, name) {
+  const image = new Image()
+  const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }))
+  try {
+    image.src = url
+    await image.decode()
+    const canvas = document.createElement('canvas')
+    canvas.width = image.naturalWidth * 2
+    canvas.height = image.naturalHeight * 2
+    canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height)
+    const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'))
+    if (!blob) throw Error('PNG unavailable')
+    save(name, blob)
+  } catch {
+    notice('PNG export is unavailable in this browser. Save the SVG instead.', true)
+  } finally {
+    URL.revokeObjectURL(url)
+  }
+}
+$('#png').onclick = () => png(Turnfilm.svg(runs[active]), 'turnfilm.png')
+$('#racePng').onclick = () => png(Turnfilm.compareSvg(...runs), 'turnfilm-compare.png')
 demo()
