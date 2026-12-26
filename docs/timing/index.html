@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>186 tests, two schedules · Turnfilm</title>
+    <meta
+      name="description"
+      content="Ten projects, nine pairs of runs. Drag along a trace to see why adding up process durations tells a different story from the stopwatch."
+    />
+    <meta name="referrer" content="no-referrer" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <meta property="og:type" content="article" />
+    <meta
+      property="og:title"
+      content="186 tests finished sooner, yet the durations added up to more"
+    />
+    <meta
+      property="og:description"
+      content="Explore every run, download the traces, or reproduce the experiment with Node.js."
+    />
+    <meta property="og:image" content="https://anlan666.github.io/turnfilm/timing/cover.png" />
+    <meta property="og:image:width" content="1280" />
+    <meta property="og:image:height" content="640" />
+    <meta
+      property="og:image:alt"
+      content="In round five, ten jobs added up to 1,241 ms and finished in 358 ms using four slots."
+    />
+    <meta property="og:url" content="https://anlan666.github.io/turnfilm/timing/" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://anlan666.github.io/turnfilm/timing/cover.png" />
+    <link rel="icon" type="image/svg+xml" href="../icon.svg" />
+    <link rel="stylesheet" href="lab.css" />
+  </head>
+  <body>
+    <header class="wrap">
+      <a class="brand demo" href="../"
+        ><img src="../icon.svg" alt="" width="28" height="28" />Turnfilm</a
+      >
+      <span class="divider"></span><small data-zh="实验手记 01">Experiment 01</small>
+      <nav>
+        <button id="lang" lang="zh-CN">中文</button>
+        <a href="https://github.com/anlan666/turnfilm" class="github">GitHub ↗</a>
+      </nav>
+    </header>
+    <main class="wrap">
+      <section class="hero">
+        <div>
+          <p class="eyebrow" data-zh="10 个开源项目　/　186 项测试">
+            10 projects &nbsp;/&nbsp; 186 tests
+          </p>
+          <h1>
+            <span data-zh="测试更快跑完，">The tests finished sooner.</span>
+            <span data-zh="耗时总和却涨了。">The times added up to more.</span>
+          </h1>
+          <p
+            class="intro"
+            data-zh="同一台 Mac、同一批测试，分别用串行和最多四组并行的方式跑了九轮。每轮调换两种方式的先后顺序。"
+          >
+            Same Mac, same tests. One schedule runs the suites in sequence. The other runs up to
+            four at once. Nine pairs, alternating which schedule went first.
+          </p>
+        </div>
+        <figure>
+          <figcaption>
+            <span data-zh="9 轮中位数">9-run medians</span
+            ><span class="key"
+              ><i></i><span data-zh="串行">Serial</span><i></i
+              ><span data-zh="最多四组">Up to four</span></span
+            >
+          </figcaption>
+          <div class="metric">
+            <div>
+              <b data-zh="等到全部结束">Time until all finished</b><strong id="changeWall"></strong>
+            </div>
+            <div id="medianWall"></div>
+          </div>
+          <div class="metric">
+            <div>
+              <b data-zh="各组耗时相加">Sum of job durations</b><strong id="changeSum"></strong>
+            </div>
+            <div id="medianSum"></div>
+          </div>
+          <p data-zh="每列单独取中位数。下方可查看任意一轮的原始数据。">
+            Medians are taken separately. Explore any single pair below.
+          </p>
+        </figure>
+      </section>
+      <noscript
+        >For the static results and instructions, read
+        <a href="https://github.com/anlan666/turnfilm/tree/main/experiments/ten"
+          >the experiment notes</a
+        >.</noscript
+      >
+      <section class="plot" aria-labelledby="traceHeading">
+        <div class="bar">
+          <h2 id="traceHeading" data-zh="同一毫秒，几组测试在跑？">
+            How many jobs shared a millisecond?
+          </h2>
+          <div class="toolbar">
+            <label class="pick"
+              ><span data-zh="第几轮" class="sr">Round</span
+              ><select id="round"></select
+            ></label>
+            <div class="toggle">
+              <button id="serial" data-zh="串行">Serial</button>
+              <button id="concurrent" data-zh="最多四组">Up to four</button>
+            </div>
+          </div>
+        </div>
+        <div id="clock" class="stats"></div>
+        <div class="timescale">
+          <span data-zh="代码仓库 ↗">Repository ↗</span>
+          <div id="ticks"></div>
+          <span data-zh="耗时">Duration</span>
+        </div>
+        <div class="traces">
+          <div id="jobs"></div>
+          <div id="guide" aria-hidden="true"></div>
+        </div>
+        <div class="scrubber">
+          <output id="time" for="cursor"></output>
+          <label
+            ><span class="sr" data-zh="沿时间轴拖动，查看同时运行的任务"
+              >Scrub the timeline to inspect active jobs</span
+            ><input id="cursor" type="range" min="0" step="1" value="0"
+          /></label>
+          <button id="peak" data-zh="找峰值">Find peak</button>
+        </div>
+        <div class="reading"><b id="live"></b><span id="running"></span></div>
+        <p
+          class="tip"
+          data-zh="拖动滑块或点选色条。每行代表在一个仓库执行一次 node --test。切换运行方式时，横轴按该次总时长重新缩放。"
+        >
+          Drag the slider or pick a bar. Each row is one repository running node --test. The
+          horizontal scale fits the selected run.
+        </p>
+      </section>
+      <section class="below">
+        <div class="note">
+          <p class="eyebrow" data-zh="读图">Reading the trace</p>
+          <h2 id="story"></h2>
+          <p id="explanation"></p>
+          <p
+            data-zh="如果四组任务同时跑了一毫秒，秒表只走了一毫秒，累计耗时却会算四次。多算的三毫秒是重叠量。总和也包含等待资源的时间，不能当作 CPU 用量。"
+          >
+            When four jobs run together for a millisecond, the clock advances once and the sum
+            counts it four times. The three extra milliseconds are overlap. Durations can include
+            time waiting for resources, so the sum cannot tell us CPU usage.
+          </p>
+          <h3 data-zh="把这轮数据放进 Turnfilm">Inspect this pair in Turnfilm</h3>
+          <p
+            data-zh="下载两个 JSONL 文件，一起拖入工具。时间来自本机实测，日期统一改为固定起点。记录使用兼容的事件格式，不含 AI 会话。"
+          >
+            Download both JSONL files and drop them into the tool together. These are measured test
+            runs in a compatible event format with a fixed date. No AI session was recorded.
+          </p>
+          <div class="actions">
+            <button id="aFile"></button><button id="bFile"></button
+            ><a href="../" class="demo" data-zh="打开 Turnfilm ↗">Open Turnfilm ↗</a>
+          </div>
+          <div class="share">
+            <button id="copy" data-zh="复制此刻的链接">Copy link to this moment</button
+            ><span id="feedback" role="status"></span>
+          </div>
+          <input id="fallback" type="text" readonly hidden aria-label="Link" />
+        </div>
+        <div class="table">
+          <h2 data-zh="九轮对照">All nine pairs</h2>
+          <p data-zh="选择轮次即可更新上方时间线。单位为毫秒。">
+            Choose a round to load its trace. Times in ms.
+          </p>
+          <table>
+            <thead>
+              <tr>
+                <th rowspan="2" data-zh="轮次">Round</th>
+                <th colspan="2" data-zh="实际用时">Elapsed</th>
+                <th colspan="2" data-zh="耗时总和">Sum</th>
+              </tr>
+              <tr>
+                <th data-zh="串行">Serial</th>
+                <th data-zh="四组">Pool 4</th>
+                <th data-zh="串行">Serial</th>
+                <th data-zh="四组">Pool 4</th>
+              </tr>
+            </thead>
+            <tbody id="all"></tbody>
+          </table>
+          <button id="csv" data-zh="↓ 全部 18 次记录的 CSV">↓ CSV for all 18 runs</button>
+        </div>
+      </section>
+      <footer>
+        <h2 data-zh="这次测量能说明什么？">What did we measure?</h2>
+        <p
+          data-zh="在一台 Mac 上，使用 Node.js 24.24.0 运行十个仓库 v1.0.0 的测试。每种方式先预热一次，不计入结果。计时包括新进程启动、测试及退出，使用单调时钟，四舍五入到毫秒。四组是同时启动的测试套件上限，每组内部仍可派生子进程。"
+        >
+          One Mac, Node.js 24.24.0, ten repositories at v1.0.0. One warm-up per schedule was
+          excluded. Monotonic timing covers process startup through close, rounded to milliseconds.
+          The limit of four applies to suites. Individual suites can launch child processes.
+        </p>
+        <p
+          data-zh="18 次均通过 186 项测试。结果受本机负载、缓存与调度影响，无法据此推断 AI 模型或其他机器上的加速幅度。源码和每轮的脱敏时间记录均可检查。"
+        >
+          All 186 tests passed on every recorded run. Load, caches and scheduling matter. This
+          measures a local test workload and says nothing about the speed of an AI model or another
+          machine.
+        </p>
+        <p
+          data-zh="另一次完整复测的中位用时为串行 1,025 毫秒、最多四组并行 390 毫秒。复测单独列出，不混入上方九轮。"
+        >
+          A separate repeat gave 1,025 ms in sequence and 390 ms with four slots. These medians are
+          separate from the nine pairs above.
+        </p>
+        <div class="actions">
+          <a
+            href="https://github.com/anlan666/turnfilm/blob/main/experiments/ten/repeat.csv"
+            data-zh="第二组数据 ↗"
+            >Second series ↗</a
+          >
+          <a
+            href="https://github.com/anlan666/turnfilm/tree/main/experiments/ten"
+            data-zh="复现实验 ↗"
+            >Reproduce the run ↗</a
+          >
+          <a href="https://github.com/anlan666/turnfilm" data-zh="查看源代码 ↗"
+            >Read the source ↗</a
+          >
+          <a id="directory" href="https://anlan666.github.io/anlan3422/" data-zh="体验十款工具 ↗"
+            >Explore all ten tools ↗</a
+          >
+        </div>
+      </footer>
+    </main>
+    <script src="../core.js"></script>
+    <script src="runs.js"></script>
+    <script src="lab.js"></script>
+  </body>
+</html>

@@ -4,6 +4,8 @@
 
 [Open the interactive demo](https://anlan666.github.io/turnfilm/) · [中文说明](README.zh-CN.md) · [Example input](examples/run.jsonl) · [MIT](LICENSE)
 
+**[Try a measured trace](https://anlan666.github.io/turnfilm/timing/?lang=en&round=5&pool=4&ms=179)** · Ten test suites finished in 358 ms. Their durations added up to 1,241 ms. Scrub the timeline, download any of nine pairs or [repeat the experiment](experiments/ten). Timings are from local Node.js processes.
+
 ![Turnfilm timeline of 22 synthetic tool calls with one flagged error](media/timeline.svg)
 
 The sample lasts 150 seconds. Add up every call and you get 194 seconds. Merge the overlapping intervals and tools account for **129 seconds** of wall time. Of those, **72 seconds** have a single active call and **57 seconds** have two or more. The other 21 seconds may include model work, waiting or a user break.
