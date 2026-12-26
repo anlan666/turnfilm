@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; img-src 'self' blob: data:; media-src blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <meta name="referrer" content="no-referrer" />
+    <title>Turnfilm · Two runs, one timeline</title>
+    <meta
+      name="description"
+      content="Compare Claude Code and Codex JSONL sessions as tool timelines. Export an SVG with no prompts, commands or paths. Runs offline."
+    />
+    <link rel="icon" href="icon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header>
+      <div class="row">
+        <svg viewBox="0 0 32 32" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+          <rect width="32" height="32" rx="7" fill="#b6f964" />
+          <path d="M6 19h18v4H6zM6 7h9v8H6zM19 7h7v8h-7zM17 26h9v2h-9z" fill="#101617" /></svg
+        ><strong>Turnfilm</strong>
+      </div>
+      <nav class="row">
+        <span class="muted">Local processing · No uploads</span>
+        <a
+          class="btn"
+          href="https://github.com/anlan666/turnfilm/blob/main/README.zh-CN.md"
+          target="_blank"
+          rel="noopener"
+          >中文指南</a
+        >
+        <a class="btn" href="https://github.com/anlan666/turnfilm" target="_blank" rel="noopener"
+          >GitHub ↗</a
+        >
+      </nav>
+    </header>
+    <main>
+      <noscript>Enable JavaScript to process files in this tab.</noscript>
+      <div class="bar intro">
+        <div>
+          <h1>Where did the time go?</h1>
+          <p>
+            Drop a Claude Code or Codex JSONL session here. Compare runs without rendering the
+            conversation.
+          </p>
+        </div>
+        <div class="row">
+          <button id="demo">Try example</button
+          ><button id="open" class="primary">Open session</button
+          ><button id="compare">Compare +</button>
+        </div>
+      </div>
+      <p id="notice" role="status" aria-live="polite"></p>
+      <div class="stack">
+        <section class="bar">
+          <div class="row" id="tabs"></div>
+          <div class="row">
+            <button id="race">Compare SVG</button><button id="json">Save JSON</button
+            ><button id="svg">Export SVG ↗</button>
+          </div>
+        </section>
+        <section id="poster" aria-label="Timeline"></section>
+        <div class="metrics" id="metrics"></div>
+        <div id="comparison" class="panel" hidden></div>
+        <div class="grid split">
+          <section class="panel stack">
+            <div class="bar">
+              <h2>Call log</h2>
+              <label
+                >Show
+                <select id="filter" aria-label="Filter calls">
+                  <option value="">All calls</option>
+                  <option value="error">Flagged</option>
+                  <option value="open">Open</option>
+                </select></label
+              >
+              <label><input type="checkbox" id="slow" /> Slowest first</label>
+            </div>
+            <div class="scroll">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Start</th>
+                    <th>Group</th>
+                    <th>Duration</th>
+                    <th>Result</th>
+                  </tr>
+                </thead>
+                <tbody id="calls"></tbody>
+              </table>
+            </div>
+            <button id="more">More calls</button>
+          </section>
+          <aside class="panel stack" id="breakdown">
+            <h2>Tool mix</h2>
+            <div id="tools"></div>
+            <p class="muted">
+              Bars show summed call durations. The timeline counts simultaneous work only once.
+              Unattributed time includes pauses, user time and model work.
+            </p>
+            <small id="summary"></small>
+          </aside>
+        </div>
+        <details class="panel">
+          <summary>What leaves this tab?</summary>
+          <p>
+            The app makes no data requests. Saved reports contain only fixed categories, counts and
+            relative timings. No tool names, paths, messages or absolute dates. Activity patterns
+            can still be distinctive. Review before sharing.
+          </p>
+        </details>
+      </div>
+    </main>
+    <footer>
+      <span>Turnfilm · MIT · No telemetry</span>
+      <div class="row">
+        <a href="https://github.com/anlan666/turnfilm#readme" target="_blank" rel="noopener"
+          >Documentation</a
+        ><a href="https://github.com/anlan666/turnfilm/issues" target="_blank" rel="noopener"
+          >Report an issue</a
+        >
+      </div>
+    </footer>
+    <script src="core.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>

@@ -1,0 +1,28 @@
+{
+  "name": "@anlan666/turnfilm",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Compare Claude Code and Codex JSONL sessions as tool timelines. Export an SVG with no prompts, commands or paths. Runs offline.",
+  "license": "MIT",
+  "main": "docs/core.js",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test"
+  },
+  "repository": "github:anlan666/turnfilm",
+  "keywords": [
+    "claude-code",
+    "codex",
+    "jsonl",
+    "ai-agents",
+    "developer-tools",
+    "timeline",
+    "data-visualization",
+    "privacy"
+  ],
+  "bin": {
+    "turnfilm": "cli.js"
+  }
+}
