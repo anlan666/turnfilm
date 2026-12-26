@@ -54,3 +54,16 @@ Codex `response_item` function and custom calls are joined by `call_id`. Claude 
 The same [projection](docs/core.js) powers both views. Tool names collapse to seven fixed categories. Reports contain counts, relative timings, categories and status flags. They exclude free-form fields, absolute dates and identifiers. Timing patterns may still identify a run. Inspect the output before publishing and **never attach real session logs to issues**. For sensitive work, open a reviewed local copy offline.
 
 To contribute, add a minimal synthetic JSONL case and a regression test in [test](test). A useful next case is a new tool-result shape with explicit status and a timestamp.
+
+<!-- portable -->
+
+## Carry a single HTML file
+
+Open the demo in [English](https://anlan666.github.io/turnfilm/?lang=en) or [简体中文](https://anlan666.github.io/turnfilm/?lang=zh). Switch languages from the header. With Node.js 20+ you can also turn a reviewed checkout into one self-contained file. Keep it on a USB drive or use it on a machine without internet access.
+
+```sh
+node scripts/standalone.js > turnfilm.html
+node --test
+```
+
+Open `turnfilm.html` in a modern desktop browser. Each script, the stylesheet, the icon and the MIT license are included. The builder reads the checked-in files only. It has no access to a browser session. Documentation links still need a network connection.

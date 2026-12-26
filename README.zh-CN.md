@@ -1,6 +1,8 @@
 # Turnfilm · 看懂 AI 编程耗时
 
-[在线体验](https://anlan666.github.io/turnfilm/) · [English](README.md) · [示例会话](examples/run.jsonl)
+[在线体验](https://anlan666.github.io/turnfilm/?lang=zh) · [English](README.md) · [示例会话](examples/run.jsonl)
+
+页面右上角可切换中英文。文中的英文按钮名对应英文界面。
 
 把一到两份 Codex 或 Claude Code 的 JSONL 文件拖进网页。每份文件对应一次会话。选择一份后也可以用 **Compare +** 加入第二份。切换 A / B 查看调用明细，用 **Swap A/B** 对调基准。选择 **Most solo time** 找出独占时间最多的调用。时间线和对比卡片均可导出为 SVG 或双倍分辨率 PNG，也可保存 JSON 做进一步分析。
 
@@ -29,3 +31,14 @@ node --test
 ```
 
 每份文件只放一次会话，按时间排序，使用 UTF-8 和 ISO 时间戳。配对使用 Codex 的 call_id 或 Claude 的工具调用 ID。未完成的调用不计时。令牌数依赖原始记录的统计字段，不能用来推算账单。浏览器按行读取，单行上限为 33,554,432 个 UTF-16 码元。对比 JSON 中的 `delta` 是 B 减 A，时长单位为毫秒。导出仅含固定分类、相对时间、计数和状态，但时间模式仍可能暴露工作习惯。反馈问题请使用人造样例，切勿上传真实日志。
+
+<!-- portable -->
+
+## 打包为单个网页
+
+在仓库根目录用 Node.js 20 或更新版本运行下面的命令。生成的 `turnfilm.html` 自带脚本、样式、图标和 MIT 许可证。可以复制到另一台机器离线使用，外部文档链接仍需要联网。
+
+```sh
+node scripts/standalone.js > turnfilm.html
+node --test
+```

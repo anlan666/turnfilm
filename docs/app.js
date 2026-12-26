@@ -6,10 +6,10 @@ const esc = (value) =>
     /[&<>"']/g,
     (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c],
   )
-const metric = (title, value) => `<div><small>${esc(title)}</small><b>${esc(value)}</b></div>`
+const metric = (title, value) => `<div><small>${esc(say(title))}</small><b>${esc(value)}</b></div>`
 function notice(message = '', bad = false) {
   const banner = $('#notice')
-  banner.textContent = message
+  banner.textContent = say(message)
   banner.classList.toggle('bad', bad)
 }
 function save(name, data, mime = 'application/json') {
@@ -124,7 +124,7 @@ function render() {
   $('#tabs').innerHTML = runs
     .map(
       (_, i) =>
-        `<button aria-pressed="${i === active}" data-i="${i}">${examples[i] ? 'Example' : 'Run'} ${i ? 'B' : 'A'}</button>`,
+        `<button aria-pressed="${i === active}" data-i="${i}">${examples[i] ? say('Example') : say('Run')} ${i ? 'B' : 'A'}</button>`,
     )
     .join('')
   $$('#tabs button').forEach(
@@ -135,7 +135,7 @@ function render() {
         render()
       }),
   )
-  $('#compare').textContent = runs.length > 1 ? 'Replace B' : 'Compare +'
+  $('#compare').textContent = runs.length > 1 ? say('Replace B') : say('Compare +')
   $('#poster').innerHTML = Turnfilm.svg(r)
   $('#metrics').innerHTML = [
     ['Median call', format(r.p50)],
@@ -154,15 +154,17 @@ function render() {
         ([name, g]) =>
           `<div><div class="bar"><b>${name} <small>×${g.calls}</small></b><span class="mono">${format(g[mode])}</span></div><div class="track"><i style="background:${palette[name]};width:${(100 * g[mode]) / Math.max(1, total)}%"></i></div></div>`,
       )
-      .join('') || 'No tool events found.'
-  $('#summary').textContent =
-    `${r.records} timed records · ${r.invalid} invalid · ${r.unknownTime} missing timestamp · ${r.unmatched} unmatched results`
+      .join('') || say('No tool events found.')
+  $('#summary').textContent = say(
+    `${r.records} timed records · ${r.invalid} invalid · ${r.unknownTime} missing timestamp · ${r.unmatched} unmatched results`,
+    `${r.records} 条带时间记录 · ${r.invalid} 条无效 · ${r.unknownTime} 条缺少时间 · ${r.unmatched} 条返回未配对`,
+  )
   const parts = [
     ['One call', r.serial, '#b6f964'],
     ['Concurrent', r.parallel, '#75d7ef'],
     ['Unattributed', r.unattributed, '#afbec2'],
   ]
-  $('#peak').textContent = 'Peak concurrency × ' + r.peak
+  $('#peak').textContent = say('Peak concurrency × ', '最高并发数 × ') + r.peak
   $('#bands').innerHTML = parts
     .map(
       ([, ms, c]) =>
@@ -172,13 +174,16 @@ function render() {
   $('#legend').innerHTML = parts
     .map(
       ([label, ms, c]) =>
-        `<div style="--swatch:${c}"><small>${label}</small><b>${format(ms)}</b></div>`,
+        `<div style="--swatch:${c}"><small>${say(label)}</small><b>${format(ms)}</b></div>`,
     )
     .join('')
   const gap = r.longestGap
   $('#gap').textContent = gap.duration
-    ? `Longest gap: ${format(gap.duration)} starting at ${format(gap.start)}. Gaps can include model work and user pauses.`
-    : 'No gaps between timed calls.'
+    ? say(
+        `Longest gap: ${format(gap.duration)} starting at ${format(gap.start)}. Gaps can include model work and user pauses.`,
+        `最长空档从 ${format(gap.start)} 开始，持续 ${format(gap.duration)}。空档可能包括模型推理或用户暂停。`,
+      )
+    : say('No gaps between timed calls.')
   $('#swap').hidden = $('#comparison').hidden = runs.length < 2
   if (runs.length > 1) {
     const [a, b] = runs
@@ -210,9 +215,9 @@ function log() {
       .slice(0, limit)
       .map(
         (c) =>
-          `<tr><td>${format(c.start)}</td><td style="color:${palette[c.category]}">${c.category}</td><td>${format(c.duration)}</td><td>${format(c.solo)}</td><td class="${c.status === 'error' ? 'bad' : 'muted'}">${c.status}</td></tr>`,
+          `<tr><td>${format(c.start)}</td><td style="color:${palette[c.category]}">${c.category}</td><td>${format(c.duration)}</td><td>${format(c.solo)}</td><td class="${c.status === 'error' ? 'bad' : 'muted'}">${say(c.status)}</td></tr>`,
       )
-      .join('') || '<tr><td colspan="5">No matching calls.</td></tr>'
+      .join('') || `<tr><td colspan="5">${say('No matching calls.')}</td></tr>`
   $('#more').hidden = visible.length <= limit
 }
 function demo() {
@@ -306,3 +311,5 @@ async function png(svg, name) {
 $('#png').onclick = () => png(Turnfilm.svg(runs[active]), 'turnfilm.png')
 $('#racePng').onclick = () => png(Turnfilm.compareSvg(...runs), 'turnfilm-compare.png')
 demo()
+
+LocaleUI.onChange(render)
